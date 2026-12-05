@@ -1,0 +1,22 @@
+{
+  "source": "D:\\azi\\购购go\\商品清单new.xlsx",
+  "sheet": "Sheet1",
+  "range": "A3:F802",
+  "count": 800,
+  "categories": {
+    "生鲜": 130,
+    "食品": 130,
+    "冷藏": 70,
+    "饮品": 70,
+    "洗护": 90,
+    "家居": 85,
+    "鞋服": 55,
+    "母婴宠物": 65,
+    "文具玩具": 45,
+    "数码": 60
+  },
+  "priceSumCents": 27177740,
+  "changedExistingPrices": [],
+  "missingImages": 0,
+  "pending": 0
+}

@@ -1,0 +1,16 @@
+{
+  "source": "D:\\azi\\购购go\\购购GO_800商品库存与购物车空间配置.xlsx",
+  "sheet": "Sheet1",
+  "range": "A3:J802",
+  "count": 800,
+  "rarities": {
+    "C": 401,
+    "UC": 240,
+    "R": 80,
+    "SR": 40,
+    "SSR": 24,
+    "UR": 12,
+    "LR": 3
+  },
+  "stockTotal": 3897
+}

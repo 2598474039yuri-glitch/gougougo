@@ -1,0 +1,52 @@
+购购GO · 三类排行榜接口 V2
+
+当前离线模式展示真实的本机场次记录，场次名次不等同于全服玩家名次。
+小时榜按北京时间整点小时统计，每日榜及清空榜按北京时间自然日统计。
+本机挑战按得分降序、金额差额升序、用时升序、提交时间升序排列。
+清空榜按实际售出件数 / 初始库存件数排序，再比较售罄SKU数、消费金额和提交时间。
+同一清空场次去重；清空场次按最后购买或最终结算时间归入日期，不把未完成场次算成全店清空。
+
+在进入排行榜前设置 window.GO_GO_LEADERBOARD：
+{
+  async fetchBoard({kind, startAt, endAt, limit, signal}) {
+    // kind: hourly / daily / clear; limit: 100。
+    // [startAt, endAt) 为精确的北京时间窗口对应的 Unix 毫秒值，禁止改成滚动窗口。
+    // 服务端应按玩家去重，给出该时段内每名玩家的最佳成绩。
+    return {
+      participantCount: 128,
+      totalEntries: 128,
+      topScore: 995,             // 每日榜最高分
+      targetAmount: 16800,       // 小时榜目标金额，单位为分
+      completedCount: 20,        // 清空榜全店清空人数
+      highestClearRate: 100,     // 清空榜最高清空率，0—100
+      entries: [{
+        rank: 1, playerId: 'player-id', displayName: '昵称',
+        avatarUrl: 'https://example.com/avatar.png', // 可选
+        score: 995, total: 16716, target: 16800, elapsed: 62,
+        deviation: 0.5,          // 可选，0—100+，单位为百分比；也可根据total/target计算
+        submittedAt: 1796371200000, isMe: false
+        // 清空榜必须使用 clearRate: 96.5, sold: 82；不使用score。
+      }],
+      myRank: null // 或与entries相同的数据结构，包含rank；允许名次超过100。
+    };
+  },
+  async fetchAroundMe({kind, startAt, endAt, rank, limit, signal}) {
+    // 可选：定位榜外本人附近时调用，limit为11。名次必须为全服实际名次。
+    return {entries: []};
+  },
+  async fetchFinalizedAchievements() {
+    // 奖杯页沿用的最终榜单成就接口，与实时排名严格区分。
+    return [{boardId:'唯一榜单ID',kind:'hourly',day:'2026-12-04',
+             endedAt:1796371200000,rank:1,participants:128,finalized:true}];
+  }
+}
+
+不接入接口时全服榜明确显示未联网，不会生成模拟玩家、人数或成绩。
+联网失败保留清楚的错误提示；切换榜单会取消过期请求，避免串榜。
+首屏展示前10名（前3名为领奖台），向下滚动或点击“继续查看排名”每次加载10名，最多100名。
+超出100名的本人优先读取fetchAroundMe；未提供时仅显示服务端给出的本人真实名次，不虚构邻居。
+头像仅允许HTTPS链接，加载失败显示昵称首字头像。
+
+旧fetchTop100(windowHours)接口是滚动窗口，无法可靠用于整点小时 / 自然日榜，本版不再调用。
+用户认证、成绩提交和反作弊仍需服务端实现；本次不会自动上传任何本地历史记录。
+数据继续沿用gougo-receipts-v1及gougo-clear-history-v2 / gougo-clear-active-v2。
