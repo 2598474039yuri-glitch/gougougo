@@ -61,10 +61,11 @@
  window.addEventListener('storage',e=>{if([ShopPoints.key,AchievementRules.key,KEY].includes(e.key))update()});
  function checkDay(){
   update();
-  if(!ready||document.hidden||state.phase==='running'||document.querySelector('dialog[open]'))return;
+  if(window.GameTutorial?.active||!ready||document.hidden||state.phase==='running'||document.querySelector('dialog[open]'))return;
   try{const info=wallet.status();if(!info.signed&&promptedDay!==info.day)showSignIn()}catch{}
  }
  document.addEventListener('visibilitychange',checkDay);
+ window.addEventListener('gougo-tutorial-complete',checkDay);
  creditAchievements();
  wallet.recover().then(next=>{if(next){state=next;render()}ready=true;checkDay()}).catch(error=>{toast(error.message);update()});
  setInterval(checkDay,1000);

@@ -34,5 +34,14 @@ const clickKind=k=>get('rankingPage').handlers.click({target:{closest:s=>s==='[d
  get('lbDate').onclick();get('lbDateInput').value='2027-01-01';get('lbHourInput').value='16';get('lbDateApply').onclick();assert.ok(get('lbDateError').textContent.includes('有效'));get('lbDateNow').onclick();
  clickKind('hourly');const pending=[];ctx.GO_GO_LEADERBOARD={fetchBoard:options=>new Promise(resolve=>pending.push({resolve,options}))};get('lbSource').onclick();clickKind('daily');assert.equal(pending.length,2);pending[0].resolve({...remote,topScore:100});await Promise.resolve();assert.equal(get('lbTitle').textContent,'每日荣誉榜');pending[1].resolve({...remote,topScore:995});await Promise.resolve();await Promise.resolve();assert.equal(get('lbMetric').textContent,'995 分');assert.ok(get('lbMine').innerHTML.includes('第 123 名'));await get('lbMine').onclick();assert.ok(get('lbNearby').innerHTML.includes('123'));assert.ok(get('lbRankNear123').scrolled);
  get('rankingPage').handlers.pointerdown({button:0,isPrimary:true,pointerId:1,clientX:250,clientY:100,target:{closest:()=>null}});get('rankingPage').handlers.pointermove({pointerId:1,clientX:100,clientY:103});get('rankingPage').handlers.pointerup({pointerId:1,clientX:100,clientY:103});assert.equal(get('rankingPage').dataset.board,'clear');assert.equal(pending[2].options.kind,'clear');
+ 
+ let resetCount=0;
+ ctx.navigator={};ctx.GameUserData={reset(){resetCount++}};
+ get('lbResetData').onclick();
+ assert.ok(get('lbResetDialog').hasAttribute('open'));assert.equal(resetCount,0);
+ assert.ok(get('lbResetCancel').focused);
+ get('lbResetCancel').onclick();assert.equal(get('lbResetDialog').hasAttribute('open'),false);assert.equal(resetCount,0);
+ get('lbResetData').onclick();await get('lbResetConfirm').onclick();assert.equal(resetCount,1);
+ await get('lbResetConfirm').onclick();assert.equal(resetCount,1);
  console.log('PASS: Beijing hour/day boundaries, local scene identity, score/deviation tie breaks, clearance ratios/dedupe, server validation, three views, receipts, future date rejection, swipe, stale responses and rank-123 location.');
 })().catch(error=>{console.error(error);process.exitCode=1});
