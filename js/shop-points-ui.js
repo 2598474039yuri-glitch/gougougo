@@ -1,8 +1,8 @@
 (function(){
  const lock=work=>navigator.locks?.request?navigator.locks.request('gougo-shop-points',work):Promise.resolve().then(work);
  const wallet=ShopPoints.create({storage:localStorage,lock,achievementPoints:()=>{
-  let saved={};try{saved=JSON.parse(localStorage.getItem(AchievementRules.key)||'{}').unlocked||{}}catch{}
-  return ACHIEVEMENTS.reduce((sum,a)=>sum+(saved[a.id]||GameAchievements.data.unlocked[a.id]?a.points:0),0);
+  const saved=JSON.parse(localStorage.getItem(AchievementRules.key)||'{}').unlocked||{};
+  return ACHIEVEMENTS.reduce((sum,a)=>sum+(saved[a.id]?.claimedAt?a.points:0),0);
  }});
  window.ShopWallet=wallet;
  const edition=document.querySelector('.edition');
@@ -53,11 +53,8 @@
   }catch(error){toast(error.message)}
   finally{working=false;update()}
  }
- function creditAchievements(){
-  if(Object.values(GameAchievements.data.unlocked).some(entry=>!entry.claimedAt))GameAchievements.claim();
-  update();
- }
- window.addEventListener('gougo-achievements-changed',creditAchievements);
+ // Only successfully persisted claims are spendable; unlocking never claims rewards.
+ window.addEventListener('gougo-achievements-changed',update);
  window.addEventListener('storage',e=>{if([ShopPoints.key,AchievementRules.key,KEY].includes(e.key))update()});
  function checkDay(){
   update();
@@ -66,7 +63,7 @@
  }
  document.addEventListener('visibilitychange',checkDay);
  window.addEventListener('gougo-tutorial-complete',checkDay);
- creditAchievements();
+ update();
  wallet.recover().then(next=>{if(next){state=next;render()}ready=true;checkDay()}).catch(error=>{toast(error.message);update()});
  setInterval(checkDay,1000);
 })();

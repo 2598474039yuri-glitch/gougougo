@@ -3,7 +3,8 @@
  const active=GameTutorial.active;
  const tutorial=active?TutorialRules.create(GameTutorial.saved,PRODUCTS):null;
  const priority=[...CHARACTER_SHEETS.map(c=>c.src),...(tutorial?.data.productIds||[]).map(id=>byId[id].image),...(state.productIds||[]).slice(0,12).map(id=>byId[id]?.image).filter(Boolean)];
- GameAssets.start(priority);
+ // Prefetch is optional and must never gate the tutorial or shopping.
+ try{GameAssets.start(priority)?.catch(()=>{})}catch{}
  if(!active)return;
  const data=tutorial.data;
  const dialog=document.createElement('dialog');dialog.id='tutorialDialog';dialog.setAttribute('aria-label','购购超市新手教程');
@@ -21,19 +22,12 @@
  function cacheStatus(){
   const s=GameAssets.status;
   $('tutorialCacheProgress').max=s.total||1;$('tutorialCacheProgress').value=s.done;
-  $('tutorialCacheStatus').textContent='图片准备 '+s.done+' / '+s.total+(s.failed?' · '+s.failed+' 张待重试':'')+(s.finished&&s.persistent&&!s.failed?' · 已缓存':'')+(s.message?' · '+s.message:'');
-  if(data.stage==='loading'&&s.finished){
-   if(!s.failed)beginTour();
-   else{
-    $('tutorialContent').innerHTML='<h2>部分图片还未准备好</h2><p>已完成 '+s.done+' 张，剩余 '+s.failed+' 张未成功加载。</p><div class="dialogactions"><button type="button" class="plain" id="tutorialRetryAssets">重试下载</button><button type="button" class="primary" id="tutorialContinue">继续进入超市</button></div>';
-    $('tutorialRetryAssets').onclick=()=>{$('tutorialContent').innerHTML='<h2>正在重试下载图片…</h2>';GameAssets.start(priority)};
-    $('tutorialContinue').onclick=beginTour;
-   }
-  }
+  $('tutorialCacheStatus').textContent='后台图片缓存（不影响游玩） '+s.done+' / '+s.total+(s.failed?' · '+s.failed+' 张待重试':'')+(s.finished&&s.persistent&&!s.failed?' · 已缓存':'')+(s.message?' · '+s.message:'');
+
  }
  window.addEventListener('gougo-assets-progress',cacheStatus);
  function renderLesson(){
-  if(data.stage==='tour'){beginTour();return}
+  if(data.stage==='tour'||data.stage==='loading'){beginTour();return}
   if(data.stage==='done'){finish();return}
   $('tutorialSkip').hidden=data.stage!=='intro';
   const content=$('tutorialContent');
@@ -43,7 +37,7 @@
    content.innerHTML='<div class="tutorial-scene">'+portrait(rows[data.line])+'</div><button type="button" class="primary" id="tutorialNext">继续</button>';
    $('tutorialNext').onclick=()=>{
     if(data.line+1<rows.length)data.line++;
-    else{data.stage=data.stage==='intro'?'quiz':'loading';data.line=0}
+    else{data.stage=data.stage==='intro'?'quiz':'tour';data.line=0}
     persist();renderLesson();
    };
   }else if(data.stage==='quiz'){
@@ -62,8 +56,7 @@
   }else if(data.stage==='results'){
    content.innerHTML='<div class="tutorial-results"><p>5 道猜价题已完成</p><h2>你的物价感知得分</h2><strong>'+tutorial.total()+'<small> / 5000</small></strong>'+data.answers.map((a,i)=>'<div><span>'+esc(byId[a.id].name)+'</span><b>'+a.score+' 分</b></div>').join('')+'</div><button type="button" class="primary" id="tutorialResultsNext">进入超市</button>';
    $('tutorialResultsNext').onclick=()=>{data.stage='outro';data.line=0;persist();renderLesson()};
-  }else if(data.stage==='loading'){
-   content.innerHTML='<h2>正在准备超市图片</h2><p>素材准备好后，我们就进入超市。</p>';
+
   }
   if(!dialog.hasAttribute('open'))dialog.showModal();
   cacheStatus();
