@@ -26,11 +26,29 @@ function setup(shared=new Map(),options={}){
  return {ctx,requests,shared,events,get peak(){return peak}};
 }
 (async()=>{
+ // Foreground image completion, rather than queue order alone, gates prefetch.
+ const staged=setup(),images=[];
+ const element=(url,tagName='IMG')=>({tagName,nodeType:1,parentElement:null,hidden:false,currentSrc:'',getAttribute:name=>name==='src'||name==='href'?url:null,getBoundingClientRect:()=>({width:100,height:100,top:0,left:0,bottom:100,right:100})});
+ const screen=[element('assets/test-0.png'),element('assets/test-1.png','image')];
+ staged.ctx.document.querySelectorAll=selector=>selector==='dialog[open]'?[]:screen;
+ staged.ctx.innerWidth=400;staged.ctx.innerHeight=800;
+ staged.ctx.getComputedStyle=()=>({display:'block',visibility:'visible',opacity:'1'});
+ staged.ctx.Image=class{set src(url){this.url=url;if(url)images.push(this)}async decode(){}};
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ const loading=staged.ctx.GameAssets.start();await tick();
+ assert.equal(images.length,1);assert.equal(images[0].url,'assets/test-1.png');assert.equal(images[0].fetchPriority,'high');
+ assert.equal(staged.requests.length,0,'no cache requests while portrait is loading');
+ images[0].onload();await tick();assert.equal(images.length,2);assert.equal(images[1].url,'assets/test-0.png');
+ assert.equal(staged.requests.length,0,'wait for the rest of the visible screen');
+ images[1].onerror();await loading;
+ assert.equal(staged.requests.length,10,'failed foreground image must not stall background work');
+ assert.ok(staged.peak<=2);
+ console.log('PASS: visible character first, visible-image completion barrier, failure fallback, two background workers.');
  const first=setup();
  const a=first.ctx.GameAssets.start(['assets/test-8.png','assets/test-9.png']);
  assert.equal(first.ctx.GameAssets.start(),a,'duplicate start shares download work');
  const result=await a;
- assert.equal(result.done,10);assert.equal(result.failed,0);assert.equal(result.persistent,true);assert.ok(first.peak<=6);
+ assert.equal(result.done,10);assert.equal(result.failed,0);assert.equal(result.persistent,true);assert.ok(first.peak<=2);
  assert.equal(first.requests.length,10);assert.ok(first.requests[0].includes('test-8.png'));assert.ok(first.requests[1].includes('test-9.png'));
  assert.ok(first.requests.every(url=>url.includes('asset-version=')));
  const again=setup(first.shared);await again.ctx.GameAssets.start();
@@ -75,5 +93,5 @@ function setup(shared=new Map(),options={}){
  assert.equal(await (await request(image)).text(),'png');
  assert.equal(network.length,1,'worker serves subsequent image reads from persistent cache');
  assert.equal(await request(image+'?asset-version=old'),null,'old version URLs are not served new bytes');
- console.log('PASS: all asset references indexed, six-request limit, priorities, repeated-visit cache hits, per-image updates, retries, quota fallback, standalone mode and image-only service worker routing.');
+ console.log('PASS: all asset references indexed, two-request limit, priorities, repeated-visit cache hits, per-image updates, retries, quota fallback, standalone mode and image-only service worker routing.');
 })().catch(error=>{console.error(error);process.exitCode=1});

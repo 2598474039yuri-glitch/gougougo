@@ -9,6 +9,6 @@ const BlindBoxes={
  price(round,id){return id===round.blindBox?.boxId?PRODUCTS.find(p=>p.id===round.blindBox.productId).cents:(PRODUCTS.find(p=>p.id===id)?.cents||0)},
  receipt(round,id,q){const box=this.boxes.find(p=>p.id===id);if(!box)return null;const p=PRODUCTS.find(p=>p.id===round.blindBox?.productId);if(!p)throw Error('盲盒内容存档缺失');return {id,name:box.name+' · '+p.name,spec:p.spec,image:p.image,quantity:q,unit:p.cents,subtotal:p.cents*q,blindBox:{boxImage:box.image,boxName:box.name,productId:p.id,productName:p.name}}}
 };
-BlindBoxes.boxes=BlindBoxes.categories.map((category,i)=>({id:'BOX'+String(i+1).padStart(2,'0'),category,name:category+'盲盒',spec:'结账揭晓 · 内含1件随机商品',cents:0,stock:1,space:4,image:'assets/blind-boxes/box-'+String(i+1).padStart(2,'0')+'.png'}));
+BlindBoxes.boxes=BlindBoxes.categories.map((category,i)=>({id:'BOX'+String(i+1).padStart(2,'0'),category,name:category+'盲盒',spec:'结账揭晓 · 内含1件随机商品',cents:0,stock:1,space:4,image:'assets/blind-boxes/box-'+String(i+1).padStart(2,'0')+'.webp'}));
 const createWithoutBox=HourlyChallenge.create.bind(HourlyChallenge);
 HourlyChallenge.create=now=>BlindBoxes.ensure(createWithoutBox(now));
